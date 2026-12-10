@@ -25,6 +25,4 @@ The scenario script writes `docs/TRANSCRIPTS.md`. The optional local HTTP interf
 
 The language understanding is rule-based and supports a limited vocabulary and date formats. The mock service does not authenticate users or persist data. The sample holidays cover a limited date range.
 
-## AI assistance
 
-AI tools assisted with scaffolding and subsequent code and test changes. Team members should review, run, and explain their own contributions and disclose the assistance in the report.
