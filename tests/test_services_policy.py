@@ -16,6 +16,9 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.svc.get_employee("E1001")["name"], "Aarav Mehta")
         self.assertIsNone(self.svc.get_employee("E9999"))
 
+    def test_available_does_not_credit_another_employees_request(self):
+        self.assertEqual(self.svc.available("E1003", "annual", "LR-1001"), 1)
+
     def test_working_days_skip_weekend_and_holiday(self):
         days = self.svc.working_days(date(2026, 12, 24), date(2026, 12, 28))
         self.assertEqual(days, [date(2026, 12, 24), date(2026, 12, 28)])

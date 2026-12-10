@@ -98,7 +98,8 @@ class MockLeaveService:
         self._tick()
         bal = self._balances.get(employee_id, {}).get(leave_type, 0)
         r = self._requests.get(exclude_request_id) if exclude_request_id else None
-        if r and r["leave_type"] == leave_type and r["status"] != "CANCELLED":
+        if (r and r["employee_id"] == employee_id and r["leave_type"] == leave_type
+                and r["status"] != "CANCELLED"):
             bal += r["days"]
         return bal
 
