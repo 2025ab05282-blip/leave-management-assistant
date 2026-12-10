@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Optional
 
 MONTHS = {
@@ -45,9 +45,60 @@ MOND_RE = re.compile(
 
 DAYNUM_RE = re.compile(r"\b(?:the\s+)?(?P<d>\d{1,2})(?:st|nd|rd|th)\b")
 
+REL_RE = re.compile(
+    r"\b(day after tomorrow|day before yesterday|tomorrow|today|yesterday)\b")
+WD_RE = re.compile(rf"\b(?:(?P<q>next|this|coming|upcoming)\s+)?(?P<wd>{_WD})\b")
+
+_START_CUE = re.compile(
+    r"\b(?:from|starting|start|begin|beginning|begins)\b(?:\s+date)?\s*(?:is|on|of|to|as|:|=)?\s*$")
+_END_CUE = re.compile(
+    r"\b(?:till|until|through|thru|to|upto|up to|ending|end|last day)\b(?:\s+date)?"
+    r"\s*(?:is|on|of|to|as|:|=)?\s*$")
+# a bare "to" is an end cue only inside "X to Y"; "change it to Friday" means "move it"
+_BARE_TO = re.compile(r"\bto\s*$")
+
 @dataclass
-class DateParser:
+class DateMention:
     value: date
-    start: int
+    start: int          # character span in the (lower-cased) text
     end: int
-    role: Optional[str] = None
+    role: Optional[str] = None   # "start", "end" or None (no cue words)
+
+
+def _safe(year: int, month: int, day: int) -> Optional[date]:
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
+
+
+def _infer_year(day: int, month: int, today: date, year: Optional[int]) -> Optional[date]:
+    """No explicit year: use this year unless that date is long past."""
+    if year:
+        return _safe(year, month, day)
+    # Create a "candidate" date using the current year
+    cand = _safe(today.year, month, day)
+    if cand is None:
+        return None
+    # If that candidate date is more than ~6 months (180 days) in the past,
+    # assume the user meant next year instead.
+    if cand < today - timedelta(days=180):
+        return _safe(today.year + 1, month, day)
+    return cand
+
+def _weekday(idx: int, qualifier: Optional[str], today: date) -> date:
+    if qualifier == "next":
+        monday_next = today + timedelta(days=7 - today.weekday())
+        return monday_next + timedelta(days=idx)
+    ahead = (idx - today.weekday()) % 7 or 7
+    return today + timedelta(days=ahead)
+
+
+def _day_of_month(day: int, today: date) -> Optional[date]:
+    for add in (0, 1, 2):
+        month = (today.month - 1 + add) % 12 + 1
+        year = today.year + (today.month - 1 + add) // 12
+        cand = _safe(year, month, day)
+        if cand and cand >= today:
+            return cand
+    return None
