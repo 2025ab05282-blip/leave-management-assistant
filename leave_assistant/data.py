@@ -2,10 +2,10 @@
 from datetime import date
 
 EMPLOYEES = {
-    "E1001": {"id": "E1001", "name": "Aarav Mehta", "manager": "Neha Kapoor"},
-    "E1002": {"id": "E1002", "name": "Priya Nair", "manager": "Neha Kapoor"},
-    "E1003": {"id": "E1003", "name": "Rohan Das", "manager": "Vikram Rao"},
-    "E1004": {"id": "E1004", "name": "Sara Khan", "manager": "Vikram Rao"},
+    "E1001": {"id": "E1001", "name": "Harshita", "manager": "Neha Kapoor"},
+    "E1002": {"id": "E1002", "name": "Arjun", "manager": "Neha Kapoor"},
+    "E1003": {"id": "E1003", "name": "Akshansh", "manager": "Vikram Rao"},
+    "E1004": {"id": "E1004", "name": "Arpit", "manager": "Vikram Rao"},
 }
 
 # Days currently available per leave type (pending requests are already held).

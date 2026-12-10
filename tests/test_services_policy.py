@@ -13,7 +13,7 @@ class ServiceTests(unittest.TestCase):
         self.svc = MockLeaveService(today=TODAY)
 
     def test_lookup_and_unknown_employee(self):
-        self.assertEqual(self.svc.get_employee("E1001")["name"], "Aarav Mehta")
+        self.assertEqual(self.svc.get_employee("E1001")["name"], "Harshita")
         self.assertIsNone(self.svc.get_employee("E9999"))
 
     def test_available_does_not_credit_another_employees_request(self):
