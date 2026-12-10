@@ -41,6 +41,20 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.svc.get_request("LR-1001"), request)
         self.assertEqual(self.svc.get_balances("E1001"), balance)
 
+    def test_update_can_reuse_days_already_held(self):
+        req = self.svc.submit_leave("E1003", "annual", date(2026, 12, 7), date(2026, 12, 7))
+        self.assertEqual(self.svc.get_balances("E1003")["annual"], 0)
+        updated = self.svc.update_leave(req["id"], date(2026, 12, 8), date(2026, 12, 8))
+        self.assertEqual(updated["start"], date(2026, 12, 8))
+        self.assertEqual(self.svc.get_balances("E1003")["annual"], 0)
+
+    def test_update_with_insufficient_balance_leaves_request_unchanged(self):
+        req = self.svc.submit_leave("E1003", "annual", date(2026, 12, 7), date(2026, 12, 7))
+        with self.assertRaises(ServiceError):
+            self.svc.update_leave(req["id"], date(2026, 12, 7), date(2026, 12, 8))
+        self.assertEqual(self.svc.get_request(req["id"]), req)
+        self.assertEqual(self.svc.get_balances("E1003")["annual"], 0)
+
     def test_failure_injection_and_rejections(self):
         self.svc.inject_failures(1)
         with self.assertRaises(ServiceError):
