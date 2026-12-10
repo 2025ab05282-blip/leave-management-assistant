@@ -102,3 +102,67 @@ def _day_of_month(day: int, today: date) -> Optional[date]:
         if cand and cand >= today:
             return cand
     return None
+
+
+
+def find_dates(text: str, today: date) -> list[DateMention]:
+    """find_dates parses text to extract dates and classify whether
+    each date acts as a "start", "end", or None as per a standalone boundary."""
+    t = text.lower()
+    raw: list[tuple[int, int, list[tuple[date, Optional[str]]]]] = []
+
+    for m in RANGE_RE.finditer(t):
+        mon = MONTHS[m["mon"]]
+        yr = int(m["yr"]) if m["yr"] else None
+        d1 = _infer_year(int(m["d1"]), mon, today, yr)
+        d2 = _infer_year(int(m["d2"]), mon, today, yr)
+        if d1 and d2:
+            raw.append((m.start(), m.end(), [(d1, "start"), (d2, "end")]))
+    for m in ISO_RE.finditer(t):
+        d = _safe(int(m["y"]), int(m["m"]), int(m["d"]))
+        if d:
+            raw.append((m.start(), m.end(), [(d, None)]))
+    for m in SLASH_RE.finditer(t):
+        d = _safe(int(m["y"]), int(m["m"]), int(m["d"]))
+        if d:
+            raw.append((m.start(), m.end(), [(d, None)]))
+    for rx in (DMON_RE, MOND_RE):
+        for m in rx.finditer(t):
+            yr = int(m["yr"]) if m["yr"] else None
+            d = _infer_year(int(m["d"]), MONTHS[m["mon"]], today, yr)
+            if d:
+                raw.append((m.start(), m.end(), [(d, None)]))
+    for m in DAYNUM_RE.finditer(t):
+        d = _day_of_month(int(m["d"]), today)
+        if d:
+            raw.append((m.start(), m.end(), [(d, None)]))
+    offsets = {"day after tomorrow": 2, "day before yesterday": -2,
+               "tomorrow": 1, "today": 0, "yesterday": -1}
+    for m in REL_RE.finditer(t):
+        raw.append((m.start(), m.end(), [(today + timedelta(days=offsets[m[1]]), None)]))
+    for m in WD_RE.finditer(t):
+        raw.append((m.start(), m.end(),
+                    [(_weekday(WEEKDAYS[m["wd"]], m["q"], today), None)]))
+
+    # keep non-overlapping matches, preferring earlier / longer ones
+    raw.sort(key=lambda r: (r[0], -(r[1] - r[0])))
+    kept, last_end = [], -1
+    for s, e, items in raw:
+        if s >= last_end:
+            kept.append((s, e, items))
+            last_end = e
+
+    mentions: list[DateMention] = []
+    prev_end = 0
+    for s, e, items in kept:
+        prefix = t[prev_end:s][-30:]
+        for value, role in items:
+            if role is None:
+                if _START_CUE.search(prefix):
+                    role = "start"
+                elif _END_CUE.search(prefix) and (mentions or not _BARE_TO.search(prefix)
+                                                  or re.search(r"\b(?:end|ending)\b.*\bto\s*$", prefix)):
+                    role = "end"
+            mentions.append(DateMention(value, s, e, role))
+        prev_end = e
+    return mentions
