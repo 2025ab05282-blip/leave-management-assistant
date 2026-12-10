@@ -30,6 +30,14 @@ class ServiceTests(unittest.TestCase):
         self.svc.cancel_leave("LR-2001")
         self.assertEqual(self.svc.get_balances("E1001")["annual"], 18)
 
+    def test_update_rejects_dates_without_working_days_without_changes(self):
+        request = self.svc.get_request("LR-1001")
+        balance = self.svc.get_balances("E1001")
+        with self.assertRaises(ServiceError):
+            self.svc.update_leave("LR-1001", date(2026, 12, 19), date(2026, 12, 20))
+        self.assertEqual(self.svc.get_request("LR-1001"), request)
+        self.assertEqual(self.svc.get_balances("E1001"), balance)
+
     def test_failure_injection_and_rejections(self):
         self.svc.inject_failures(1)
         with self.assertRaises(ServiceError):

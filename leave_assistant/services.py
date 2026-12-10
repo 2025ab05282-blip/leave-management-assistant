@@ -125,6 +125,8 @@ class MockLeaveService:
         if r is None or r["status"] == "CANCELLED":
             raise ServiceError(f"Request {request_id} was not found or is cancelled.")
         days = len(self.working_days(start, end))
+        if days < 1:
+            raise ServiceError("The selected dates contain no working days.")
         bal = self._balances[r["employee_id"]]
         if bal[r["leave_type"]] + r["days"] < days:
             raise ServiceError("Insufficient leave balance for the new dates.")
