@@ -3,7 +3,7 @@ import unittest
 from datetime import date
 
 from leave_assistant.dateparse import find_dates
-from leave_assistant.nlp import parse
+from leave_assistant.nlu import parse
 
 TODAY = date(2026, 12, 4)  # a Friday
 
